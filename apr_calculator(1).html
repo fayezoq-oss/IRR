@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APR Calculator (معدل النسبة السنوي) — 16:9 Interactive Tool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.10), transparent 40%),
+        #070b14;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+    /* Strict 16:9 Widescreen Slide Container */
+    .stage-16-9 {
+      width: min(100vw - 24px, calc((100vh - 24px) * 16 / 9), 1440px);
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(11, 18, 32, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 20px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      .stage-16-9 {
+        aspect-ratio: auto;
+        width: 100%;
+        min-height: 100vh;
+      }
+    }
+    .ar {
+      font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+      direction: rtl;
+    }
+    /* Custom Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #ecfdf5;
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    /* Compact Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+    /* Fraction Styling for Live Equation */
+    .eq-term {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.76rem;
+      line-height: 1.15;
+    }
+    .eq-num {
+      padding: 0 5px 2px;
+      border-bottom: 1.5px solid #94a3b8;
+      color: #6ee7b7;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .eq-den {
+      padding: 2px 3px 0;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .eq-den sup {
+      color: #38bdf8;
+      font-weight: 600;
+      font-size: 0.65rem;
+    }
+    .tab-btn {
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-16-9">
+    <!-- Compact Header Bar -->
+    <header class="flex items-center justify-between px-5 py-2.5 border-b border-slate-700/60 bg-slate-900/70 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold text-sm shrink-0">
+          %
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm md:text-base font-bold text-white tracking-tight flex items-center gap-2">
+            APR Calculator
+            <span class="ar text-xs md:text-sm font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+              معدل النسبة السنوي
+            </span>
+          </h1>
+          <p class="text-[11px] text-slate-400 truncate">
+            Exact discounted cash flow solver: P = Σ D / (1 + X)^(k/12)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="resetBtn" class="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-slate-600/70 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white transition">
+          Reset Example
+        </button>
+        <span class="hidden sm:inline-block px-2 py-1 text-[10px] font-semibold uppercase tracking-wider rounded-md bg-slate-800 text-slate-400 border border-slate-700/70">
+          16:9 View
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Widescreen Grid: Left Sidebar (~32%) + Right Workspace (~68%) -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
+      <!-- LEFT CONTROL SIDEBAR -->
+      <aside class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-700/60 bg-slate-900/40 p-4 flex flex-col justify-between gap-3 overflow-y-auto custom-scroll">
+        <div class="space-y-3">
+          <!-- Principal / Loan Amount -->
+          <div class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="principalInput" class="text-xs font-semibold text-slate-200">
+                Amount <span class="ar text-slate-400 font-normal">(مبلغ التمويل)</span>
+              </label>
+              <div class="flex items-center gap-1">
+                <input id="principalInput" type="number" min="1000" max="2000000" step="500" value="50000"
+                  class="w-24 bg-slate-950/80 border border-slate-600/70 rounded-lg px-2 py-1 text-right text-xs font-bold text-white focus:outline-none focus:border-emerald-400" />
+                <span class="text-[10px] font-semibold text-slate-400">SAR</span>
+              </div>
+            </div>
+            <input id="principalRange" type="range" min="5000" max="500000" step="1000" value="50000" />
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>5k</span><span>250k</span><span>500k</span>
+            </div>
+          </div>
+
+          <!-- Interest Rate (Flat / Annual Nominal, NOT APR) -->
+          <div id="rateControlCard" class="p-3 rounded-xl bg-emerald-950/25 border border-emerald-500/35 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="rateInput" class="text-xs font-semibold text-emerald-200">
+                Interest Rate <span class="ar text-emerald-300/80 font-normal">(نسبة الفائدة)</span>
+              </label>
+              <div class="flex items-center gap-1">
+                <input id="rateInput" type="number" min="0" max="60" step="0.01" value="1.86"
+                  class="w-20 bg-slate-950/80 border border-emerald-500/50 rounded-lg px-2 py-1 text-right text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-300" />
+                <span class="text-[10px] font-semibold text-emerald-400">%</span>
+              </div>
+            </div>
+            <input id="rateRange" type="range" min="0" max="25" step="0.05" value="1.86" />
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>0%</span>
+              <span class="text-emerald-300/90 font-medium">
+                Calculated APR = <span id="inlineApr">3.46%</span>
+              </span>
+              <span>25%</span>
+            </div>
+          </div>
+
+          <!-- Number of Months -->
+          <div class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="monthsInput" class="text-xs font-semibold text-slate-200">
+                Months <span class="ar text-slate-400 font-normal">(عدد الأشهر)</span>
+              </label>
+              <div class="flex items-center gap-1">
+                <input id="monthsInput" type="number" min="1" max="120" step="1" value="12"
+                  class="w-16 bg-slate-950/80 border border-slate-600/70 rounded-lg px-2 py-1 text-right text-xs font-bold text-white focus:outline-none focus:border-emerald-400" />
+                <span class="text-[10px] font-semibold text-slate-400">mo</span>
+              </div>
+            </div>
+            <input id="monthsRange" type="range" min="1" max="60" step="1" value="12" />
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>1 mo</span><span>12 mo</span><span>36 mo</span><span>60 mo</span>
+            </div>
+          </div>
+
+          <!-- Simple Calculator -->
+          <div class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200">
+                Quick Calculator <span class="ar text-slate-400 font-normal">(آلة حاسبة)</span>
+              </span>
+              <span class="text-[10px] text-slate-500">Scratchpad</span>
+            </div>
+            <input id="calcDisplay" type="text" readonly value="0"
+              class="w-full bg-slate-950/90 border border-slate-600/70 rounded-lg px-2.5 py-1.5 text-right text-sm font-mono font-bold text-emerald-300 focus:outline-none" />
+            <div class="grid grid-cols-4 gap-1.5 text-xs font-semibold">
+              <button data-calc="C" class="calc-btn py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">C</button>
+              <button data-calc="DEL" class="calc-btn py-1.5 rounded-lg bg-slate-700/70 text-slate-200 hover:bg-slate-600 transition">⌫</button>
+              <button data-calc="/" class="calc-btn py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">÷</button>
+              <button data-calc="*" class="calc-btn py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">×</button>
+
+              <button data-calc="7" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">7</button>
+              <button data-calc="8" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">8</button>
+              <button data-calc="9" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">9</button>
+              <button data-calc="-" class="calc-btn py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">−</button>
+
+              <button data-calc="4" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">4</button>
+              <button data-calc="5" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">5</button>
+              <button data-calc="6" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">6</button>
+              <button data-calc="+" class="calc-btn py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">+</button>
+
+              <button data-calc="1" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">1</button>
+              <button data-calc="2" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">2</button>
+              <button data-calc="3" class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">3</button>
+              <button data-calc="=" class="calc-btn row-span-2 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition">=</button>
+
+              <button data-calc="0" class="calc-btn col-span-2 py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">0</button>
+              <button data-calc="." class="calc-btn py-1.5 rounded-lg bg-slate-900/80 text-slate-100 border border-slate-700/60 hover:bg-slate-700 transition">.</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Solved Primary Formula Note -->
+        <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-700/50 text-[11px] text-slate-400 leading-relaxed">
+          <div class="font-semibold text-slate-300 mb-0.5">Formula Used</div>
+          <div id="formulaNote" class="font-mono text-[10px] text-emerald-300/90">
+            D = P · (1 + i · n/12) / n
+          </div>
+          <div class="text-[10px] text-slate-500 mt-0.5">
+            Then solve APR (X): P = Σ D / (1 + X)^(k/12)
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT VISUALIZATION & EQUATION WORKSPACE -->
+      <section class="lg:col-span-8 p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <!-- 4 Compact KPI Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 shrink-0">
+          <div class="p-3 rounded-xl bg-emerald-500/12 border border-emerald-400/35">
+            <div class="text-[10px] font-semibold uppercase tracking-wide text-emerald-300 flex items-center justify-between">
+              <span id="kpiPrimaryLabel">Monthly Deposit</span>
+              <span id="kpiPrimaryAr" class="ar font-normal">الدفعة</span>
+            </div>
+            <div id="kpiPrimaryValue" class="text-lg md:text-xl font-extrabold text-white mt-0.5 tabular-nums">
+              4,244 SAR
+            </div>
+            <div id="kpiPrimarySub" class="text-[10px] text-emerald-300/80 mt-0.5">
+              Solved from 3.46% APR
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+            <div class="text-[10px] font-semibold uppercase tracking-wide text-sky-300">
+              Effective Monthly Rate
+            </div>
+            <div id="kpiMonthlyRate" class="text-lg md:text-xl font-bold text-white mt-0.5 tabular-nums">
+              0.2841%
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">
+              ((1 + r)¹² − 1) = X
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-300 flex items-center justify-between">
+              <span>Total Paid</span>
+              <span class="ar font-normal text-slate-400">الإجمالي</span>
+            </div>
+            <div id="kpiTotalPaid" class="text-lg md:text-xl font-bold text-white mt-0.5 tabular-nums">
+              50,928 SAR
+            </div>
+            <div id="kpiTotalPaidSub" class="text-[10px] text-slate-400 mt-0.5">
+              12 monthly deposits
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60">
+            <div class="text-[10px] font-semibold uppercase tracking-wide text-amber-300 flex items-center justify-between">
+              <span>Total Interest</span>
+              <span class="ar font-normal text-amber-300/80">الربح</span>
+            </div>
+            <div id="kpiTotalInterest" class="text-lg md:text-xl font-bold text-amber-200 mt-0.5 tabular-nums">
+              928 SAR
+            </div>
+            <div id="kpiInterestPct" class="text-[10px] text-slate-400 mt-0.5">
+              1.86% of principal
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Mathematical Equation Banner -->
+        <div class="px-3.5 py-2 rounded-xl bg-slate-950/75 border border-slate-700/60 shrink-0">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Live Discounted Cash Flow Equation
+            </span>
+            <span id="eqCheckLabel" class="text-[10px] text-emerald-400 font-medium">
+              PV Sum = 50,000.00 SAR
+            </span>
+          </div>
+          <div id="liveEquation" class="overflow-x-auto custom-scroll whitespace-nowrap py-1 text-slate-200 flex items-center gap-1">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Tabs + Interactive Content Panel -->
+        <div class="flex-1 flex flex-col min-h-0 rounded-xl bg-slate-900/50 border border-slate-700/60 overflow-hidden">
+          <div class="flex items-center justify-between px-3 py-2 border-b border-slate-700/60 bg-slate-900/70 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <button data-tab="pv" class="tab-btn active px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-transparent text-slate-300 hover:text-white">
+                PV Breakdown
+              </button>
+              <button data-tab="sensitivity" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-transparent text-slate-300 hover:text-white">
+                APR Sensitivity
+              </button>
+              <button data-tab="schedule" class="tab-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-transparent text-slate-300 hover:text-white">
+                Payment Schedule
+              </button>
+            </div>
+            <span id="tabSubtitle" class="text-[10px] text-slate-400 hidden sm:inline">
+              Deposit vs. Present Value (PV) per month
+            </span>
+          </div>
+
+          <div class="flex-1 min-h-0 p-3 relative overflow-hidden">
+            <!-- Tab 1: Present Value Breakdown Canvas -->
+            <div id="panel-pv" class="w-full h-full flex flex-col">
+              <canvas id="pvCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Tab 2: Interest Sensitivity Curve Canvas -->
+            <div id="panel-sensitivity" class="w-full h-full hidden flex-col">
+              <canvas id="sensitivityCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Tab 3: Payment Schedule Table -->
+            <div id="panel-schedule" class="w-full h-full hidden overflow-auto custom-scroll">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-slate-900 text-slate-400 text-[10px] uppercase tracking-wider border-b border-slate-700/80">
+                  <tr>
+                    <th class="py-2 px-2">Month (k)</th>
+                    <th class="py-2 px-2 text-right">Deposit (D)</th>
+                    <th class="py-2 px-2 text-right">Profit Amount</th>
+                    <th class="py-2 px-2 text-right">Present Value (PV)</th>
+                    <th class="py-2 px-2 text-right">Remaining Principal</th>
+                  </tr>
+                </thead>
+                <tbody id="scheduleBody" class="divide-y divide-slate-800/80 text-slate-200 tabular-nums"></tbody>
+                <tfoot class="sticky bottom-0 bg-slate-900/95 border-t border-slate-700 text-xs font-bold text-white">
+                  <tr>
+                    <td class="py-2 px-2">Total</td>
+                    <td id="footDeposit" class="py-2 px-2 text-right text-emerald-300">—</td>
+                    <td id="footProfit" class="py-2 px-2 text-right text-amber-300">—</td>
+                    <td id="footPV" class="py-2 px-2 text-right text-sky-300">—</td>
+                    <td class="py-2 px-2 text-right text-slate-400">0.00</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Application State
+    const state = {
+      principal: 50000,
+      interestRate: 1.856, // Annual flat interest rate (%) — matches 4,244 SAR/mo for 50k over 12 mo
+      months: 12,
+      activeTab: 'pv',
+    };
+
+    const el = {
+      resetBtn: document.getElementById('resetBtn'),
+      principalInput: document.getElementById('principalInput'),
+      principalRange: document.getElementById('principalRange'),
+      rateInput: document.getElementById('rateInput'),
+      rateRange: document.getElementById('rateRange'),
+      inlineApr: document.getElementById('inlineApr'),
+      monthsInput: document.getElementById('monthsInput'),
+      monthsRange: document.getElementById('monthsRange'),
+      formulaNote: document.getElementById('formulaNote'),
+      kpiPrimaryLabel: document.getElementById('kpiPrimaryLabel'),
+      kpiPrimaryAr: document.getElementById('kpiPrimaryAr'),
+      kpiPrimaryValue: document.getElementById('kpiPrimaryValue'),
+      kpiPrimarySub: document.getElementById('kpiPrimarySub'),
+      kpiMonthlyRate: document.getElementById('kpiMonthlyRate'),
+      kpiTotalPaid: document.getElementById('kpiTotalPaid'),
+      kpiTotalPaidSub: document.getElementById('kpiTotalPaidSub'),
+      kpiTotalInterest: document.getElementById('kpiTotalInterest'),
+      kpiInterestPct: document.getElementById('kpiInterestPct'),
+      liveEquation: document.getElementById('liveEquation'),
+      eqCheckLabel: document.getElementById('eqCheckLabel'),
+      tabSubtitle: document.getElementById('tabSubtitle'),
+      pvCanvas: document.getElementById('pvCanvas'),
+      sensitivityCanvas: document.getElementById('sensitivityCanvas'),
+      scheduleBody: document.getElementById('scheduleBody'),
+      footDeposit: document.getElementById('footDeposit'),
+      footProfit: document.getElementById('footProfit'),
+      footPV: document.getElementById('footPV'),
+    };
+
+    // Format Helpers
+    const fmtSAR = (n, decimals = 0) =>
+      Number.isFinite(n)
+        ? n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + ' SAR'
+        : '—';
+
+    const fmtNum = (n, decimals = 2) =>
+      Number.isFinite(n)
+        ? n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+        : '—';
+
+    // Exact Math: Solve Monthly Deposit D given Principal P, APR X (decimal), and Months n
+    function solveDepositFromAPR(P, aprDecimal, n) {
+      if (n <= 0) return 0;
+      if (aprDecimal === 0) return P / n;
+      let discountSum = 0;
+      for (let k = 1; k <= n; k++) {
+        discountSum += Math.pow(1 + aprDecimal, -k / 12);
+      }
+      return P / discountSum;
+    }
+
+    // Reverse Solver: Bisection to find APR X given Principal P, Monthly Deposit D, and Months n
+    function solveAPRFromDeposit(P, D, n) {
+      if (P <= 0 || D <= 0 || n <= 0) return 0;
+      const totalPaid = D * n;
+      if (Math.abs(totalPaid - P) < 1e-6) return 0;
+
+      const pvAt = (aprDec) => {
+        let sum = 0;
+        for (let k = 1; k <= n; k++) {
+          sum += D / Math.pow(1 + aprDec, k / 12);
+        }
+        return sum;
+      };
+
+      let low = -0.5;
+      let high = 5.0; // up to 500% APR
+      if (totalPaid < P) {
+        low = -0.95;
+        high = 0;
+      } else {
+        low = 0;
+        high = 5.0;
+      }
+
+      for (let i = 0; i < 80; i++) {
+        const mid = (low + high) / 2;
+        const val = pvAt(mid);
+        if (Math.abs(val - P) < 1e-6) return mid;
+        if (val > P) low = mid;
+        else high = mid;
+      }
+      return (low + high) / 2;
+    }
+
+    // Build Payment Schedule
+    function computeSchedule(P, D, aprDecimal, n) {
+      const rows = [];
+      const monthlyRate = Math.pow(1 + aprDecimal, 1 / 12) - 1;
+      let balance = P;
+      let pvSum = 0;
+
+      for (let k = 1; k <= n; k++) {
+        const factor = 1 / Math.pow(1 + aprDecimal, k / 12);
+        const pv = D * factor;
+        pvSum += pv;
+
+        const interest = balance * monthlyRate;
+        const principalPart = D - interest;
+        balance = Math.max(0, balance - principalPart);
+
+        rows.push({ k, deposit: D, factor, pv, interest, principalPart, balance });
+      }
+      return { rows, pvSum, monthlyRate };
+    }
+
+    // Update UI & Re-render Everything
+    function update() {
+      const P = Math.max(1, state.principal);
+      const n = Math.max(1, Math.min(120, Math.round(state.months)));
+      const flatRateDec = Math.max(0, state.interestRate) / 100;
+
+      // Compute flat interest, total paid, and monthly deposit
+      const totalInterest = P * flatRateDec * (n / 12);
+      const totalPaid = P + totalInterest;
+      const D = totalPaid / n;
+
+      // Solve true effective APR (X) from the discounted cash flow equation
+      const aprDecimal = solveAPRFromDeposit(P, D, n);
+      const aprPct = aprDecimal * 100;
+
+      const { rows, pvSum, monthlyRate } = computeSchedule(P, D, aprDecimal, n);
+      const interestPct = P > 0 ? (totalInterest / P) * 100 : 0;
+
+      // Update KPI Cards
+      el.inlineApr.textContent = `${aprPct.toFixed(2)}%`;
+      el.kpiPrimaryLabel.textContent = 'Calculated APR (X)';
+      el.kpiPrimaryAr.textContent = 'معدل النسبة';
+      el.kpiPrimaryValue.textContent = `${aprPct.toFixed(2)}%`;
+      el.kpiPrimarySub.textContent = `Deposit: ${fmtSAR(D, 2)} / mo`;
+      el.kpiMonthlyRate.textContent = `${(monthlyRate * 100).toFixed(4)}%`;
+      el.kpiTotalPaid.textContent = fmtSAR(totalPaid, 0);
+      el.kpiTotalPaidSub.textContent = `${n} × ${fmtNum(D, 2)} SAR`;
+      el.kpiTotalInterest.textContent = fmtSAR(totalInterest, 0);
+      el.kpiInterestPct.textContent = `${interestPct.toFixed(2)}% of principal`;
+      el.eqCheckLabel.textContent = `PV Sum = ${fmtSAR(pvSum, 2)}`;
+
+      // Render Live Equation
+      renderEquation(P, D, monthlyRate, n);
+
+      // Render Schedule Table
+      renderTable(rows, totalPaid, totalInterest, pvSum);
+
+      // Render Active Chart
+      if (state.activeTab === 'pv') renderPVChart(rows);
+      if (state.activeTab === 'sensitivity') renderSensitivityChart(P, n, aprPct);
+    }
+
+    function renderEquation(P, D, monthlyRate, n) {
+      const rateStr = (monthlyRate * 100).toFixed(4) + '%';
+      const dStr = D.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      const pStr = P.toLocaleString('en-US', { maximumFractionDigits: 0 });
+
+      const termHTML = (k) => `
+        <span class="eq-term">
+          <span class="eq-num">${dStr}</span>
+          <span class="eq-den">(1 + ${rateStr})<sup>${k}</sup></span>
+        </span>
+      `;
+
+      let html = `<span class="text-sm font-bold text-white mr-1">${pStr}</span> <span class="text-slate-400 font-bold mr-1">=</span>`;
+      if (n <= 7) {
+        for (let k = 1; k <= n; k++) {
+          html += termHTML(k) + (k < n ? `<span class="text-slate-500 font-bold">+</span>` : '');
+        }
+      } else {
+        for (let k = 1; k <= 3; k++) {
+          html += termHTML(k) + `<span class="text-slate-500 font-bold">+</span>`;
+        }
+        html += `<span class="text-slate-400 px-1.5 font-bold">⋯</span><span class="text-slate-500 font-bold">+</span>`;
+        for (let k = n - 1; k <= n; k++) {
+          html += termHTML(k) + (k < n ? `<span class="text-slate-500 font-bold">+</span>` : '');
+        }
+      }
+      el.liveEquation.innerHTML = html;
+    }
+    function renderTable(rows, totalPaid, totalInterest, pvSum) {
+      const maxRows = rows.length;
+      let html = '';
+      for (let i = 0; i < maxRows; i++) {
+        const r = rows[i];
+        const reversedPV = rows[maxRows - 1 - i].pv;
+        html += `
+          <tr class="hover:bg-slate-800/50 transition">
+            <td class="py-1.5 px-2 font-semibold text-slate-300">${r.k}</td>
+            <td class="py-1.5 px-2 text-right text-emerald-300">${fmtNum(r.deposit, 2)}</td>
+            <td class="py-1.5 px-2 text-right text-amber-300">${fmtNum(r.interest, 2)}</td>
+            <td class="py-1.5 px-2 text-right text-sky-300 font-medium">${fmtNum(reversedPV, 2)}</td>
+            <td class="py-1.5 px-2 text-right text-slate-300">${fmtNum(r.balance, 2)}</td>
+          </tr>
+        `;
+      }
+      el.scheduleBody.innerHTML = html;
+      el.footDeposit.textContent = fmtNum(totalPaid, 2);
+      el.footProfit.textContent = fmtNum(totalInterest, 2);
+      el.footPV.textContent = fmtNum(pvSum, 2);
+    }
+
+    // Crisp HiDPI Canvas Helper
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    // Bar Chart: Monthly Deposit vs Present Value (PV)
+    function renderPVChart(rows) {
+      const { ctx, w, h } = setupCanvas(el.pvCanvas);
+      ctx.clearRect(0, 0, w, h);
+      if (w < 60 || h < 60 || rows.length === 0) return;
+
+      const pad = { top: 26, right: 16, bottom: 30, left: 54 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      const maxVal = rows[0].deposit * 1.12;
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (ch * i) / 4;
+        const val = maxVal * (1 - i / 4);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + cw, y);
+        ctx.stroke();
+        ctx.fillText(Math.round(val).toLocaleString(), pad.left - 8, y + 3);
+      }
+
+      // Legend
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(pad.left, 6, 10, 8);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('Present Value (PV)', pad.left + 15, 14);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(pad.left + 125, 6, 10, 8);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('Discount / Interest Portion', pad.left + 140, 14);
+
+      const n = rows.length;
+      const step = cw / n;
+      const barW = Math.max(3, Math.min(28, step * 0.68));
+      const labelSkip = Math.max(1, Math.ceil(n / 16));
+
+      rows.forEach((r, i) => {
+        const x = pad.left + i * step + (step - barW) / 2;
+        const pvH = (r.pv / maxVal) * ch;
+        const totalH = (r.deposit / maxVal) * ch;
+        const discH = Math.max(0, totalH - pvH);
+
+        // PV bar
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x, pad.top + ch - pvH, barW, pvH);
+
+        // Discount/Interest cap
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(x, pad.top + ch - totalH, barW, discH);
+
+        if (i % labelSkip === 0 || i === n - 1) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'center';
+          ctx.fillText(`M${r.k}`, x + barW / 2, pad.top + ch + 16);
+        }
+      });
+    }
+
+    // Line Chart: How Monthly Deposit varies with APR
+    function renderSensitivityChart(P, n, currentAPR) {
+      const { ctx, w, h } = setupCanvas(el.sensitivityCanvas);
+      ctx.clearRect(0, 0, w, h);
+      if (w < 60 || h < 60) return;
+
+      const pad = { top: 26, right: 20, bottom: 30, left: 60 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      const maxAPR = Math.max(20, Math.ceil(currentAPR / 5) * 5 + 5);
+      const pts = [];
+      for (let a = 0; a <= maxAPR; a += maxAPR / 40) {
+        pts.push({ apr: a, d: solveDepositFromAPR(P, a / 100, n) });
+      }
+      const minD = pts[0].d * 0.96;
+      const maxD = pts[pts.length - 1].d * 1.04;
+      const dRange = Math.max(1, maxD - minD);
+
+      const xOf = (a) => pad.left + (a / maxAPR) * cw;
+      const yOf = (d) => pad.top + ch - ((d - minD) / dRange) * ch;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (ch * i) / 4;
+        const val = maxD - (dRange * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + cw, y);
+        ctx.stroke();
+        ctx.fillText(Math.round(val).toLocaleString(), pad.left - 8, y + 3);
+      }
+
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) {
+        const a = (maxAPR * i) / 4;
+        ctx.fillText(`${a.toFixed(0)}%`, xOf(a), pad.top + ch + 16);
+      }
+
+      // Curve
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(xOf(p.apr), yOf(p.d));
+        else ctx.lineTo(xOf(p.apr), yOf(p.d));
+      });
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Current marker
+      const curD = solveDepositFromAPR(P, currentAPR / 100, n);
+      const cx = xOf(Math.max(0, Math.min(maxAPR, currentAPR)));
+      const cy = yOf(curD);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText(
+        `Current: ${currentAPR.toFixed(2)}% APR → ${fmtNum(curD, 0)} SAR/mo`,
+        pad.left,
+        14
+      );
+    }
+
+    // Mode Switching
+    function setMode(mode) {
+      state.mode = mode;
+      const isI2D = mode === 'interest_to_deposit';
+      el.aprControlCard.classList.toggle('hidden', !isI2D);
+      el.depositControlCard.classList.toggle('hidden', isI2D);
+
+      if (isI2D) {
+        el.modeInterestToDeposit.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-emerald-500 text-slate-950 shadow';
+        el.modeDepositToInterest.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-300 hover:text-white';
+        el.aprInput.value = state.apr.toFixed(2);
+        el.aprRange.value = Math.min(30, state.apr);
+      } else {
+        el.modeDepositToInterest.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-sky-500 text-slate-950 shadow';
+        el.modeInterestToDeposit.className = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-300 hover:text-white';
+        el.depositInput.value = Math.round(state.deposit);
+        el.depositRange.value = Math.min(20000, Math.max(500, Math.round(state.deposit)));
+      }
+      update();
+    }
+
+    // Bind Paired Numeric + Range Inputs
+    function bindPair(numEl, rangeEl, key, minVal) {
+      const sync = (val) => {
+        const parsed = parseFloat(val);
+        if (!Number.isFinite(parsed)) return;
+        state[key] = Math.max(minVal, parsed);
+        numEl.value = parsed;
+        rangeEl.value = parsed;
+        update();
+      };
+      numEl.addEventListener('input', (e) => sync(e.target.value));
+      rangeEl.addEventListener('input', (e) => sync(e.target.value));
+    }
+
+    bindPair(el.principalInput, el.principalRange, 'principal', 100);
+    bindPair(el.rateInput, el.rateRange, 'interestRate', 0);
+    bindPair(el.monthsInput, el.monthsRange, 'months', 1);
+
+    // Reset to Screenshot Example
+    el.resetBtn.addEventListener('click', () => {
+      state.principal = 50000;
+      state.interestRate = 1.856;
+      state.months = 12;
+      el.principalInput.value = 50000;
+      el.principalRange.value = 50000;
+      el.rateInput.value = 1.86;
+      el.rateRange.value = 1.86;
+      el.monthsInput.value = 12;
+      el.monthsRange.value = 12;
+      update();
+    });
+
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('panel-pv').classList.toggle('hidden', tab !== 'pv');
+        document.getElementById('panel-sensitivity').classList.toggle('hidden', tab !== 'sensitivity');
+        document.getElementById('panel-schedule').classList.toggle('hidden', tab !== 'schedule');
+
+        const subtitles = {
+          pv: 'Deposit vs. Present Value (PV) per month',
+          sensitivity: 'How Monthly Deposit changes as APR varies',
+          schedule: 'Monthly profit amount, PV & remaining balance',
+        };
+        el.tabSubtitle.textContent = subtitles[tab];
+        update();
+      });
+    });
+
+    // Redraw Charts on Resize
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'pv') update();
+      if (state.activeTab === 'sensitivity') update();
+    });
+
+    // Simple Calculator Logic
+    const calcDisplay = document.getElementById('calcDisplay');
+    let calcExpr = '';
+
+    function evalCalc() {
+      if (!calcExpr) return;
+      try {
+        if (!/^[0-9+\-*/.() ]+$/.test(calcExpr)) throw new Error('Invalid');
+        const result = Function(`"use strict"; return (${calcExpr})`)();
+        if (!Number.isFinite(result)) throw new Error('Math Error');
+        const rounded = Math.round(result * 1e6) / 1e6;
+        calcExpr = String(rounded);
+        calcDisplay.value = calcExpr;
+      } catch {
+        calcDisplay.value = 'Error';
+        calcExpr = '';
+      }
+    }
+
+    document.querySelectorAll('.calc-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.calc;
+        if (val === 'C') {
+          calcExpr = '';
+          calcDisplay.value = '0';
+        } else if (val === 'DEL') {
+          calcExpr = calcExpr.slice(0, -1);
+          calcDisplay.value = calcExpr || '0';
+        } else if (val === '=') {
+          evalCalc();
+        } else {
+          calcExpr += val;
+          calcDisplay.value = calcExpr;
+        }
+      });
+    });
+
+    // Initial Load
+    window.addEventListener('load', update);
+  </script>
+</body>
+</html>
